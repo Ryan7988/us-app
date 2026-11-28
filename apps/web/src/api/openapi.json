@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Us App API",
-    "version": "1.2.0"
+    "version": "1.3.0"
   },
   "paths": {
     "/api/v1/healthz": {
@@ -1575,6 +1575,45 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "gacha"
+        ],
+        "summary": "Delete Card",
+        "description": "刪除卡片。歷史紀錄存的是卡片內容的快照，所以刪掉不影響過去的紀錄；\n只有「這個月正在進行的任務卡」不能刪（要用重抽）。",
+        "operationId": "delete_card_api_v1_gacha_cards__card_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Card Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",

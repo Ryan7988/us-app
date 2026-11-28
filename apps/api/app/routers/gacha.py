@@ -102,6 +102,20 @@ def update_card(card_id: str, body: CardPatch, _: CurrentUser, session: SessionD
     return c
 
 
+@router.delete("/cards/{card_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_card(card_id: str, _: CurrentUser, session: SessionDep) -> None:
+    """刪除卡片。歷史紀錄存的是卡片內容的快照，所以刪掉不影響過去的紀錄；
+    只有「這個月正在進行的任務卡」不能刪（要用重抽）。"""
+    c = _card(session, card_id)
+    d = get_or_create_current(session)
+    if d.card_id == c.id and d.status == "drawn":
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "這張是這個月正在進行的任務，不能刪除（可以提議重抽）"
+        )
+    session.delete(c)
+    session.commit()
+
+
 @router.post("/cards/{card_id}/approve", response_model=CardOut)
 def approve_card(
     card_id: str, user: CurrentUser, session: SessionDep, body: CardPatch | None = None

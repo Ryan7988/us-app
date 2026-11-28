@@ -497,7 +497,12 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Card
+         * @description 刪除卡片。歷史紀錄存的是卡片內容的快照，所以刪掉不影響過去的紀錄；
+         *     只有「這個月正在進行的任務卡」不能刪（要用重抽）。
+         */
+        delete: operations["delete_card_api_v1_gacha_cards__card_id__delete"];
         options?: never;
         head?: never;
         /** Update Card */
@@ -2831,6 +2836,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CardOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_card_api_v1_gacha_cards__card_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

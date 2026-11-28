@@ -104,6 +104,15 @@ export function useUpdateCard() {
   });
 }
 
+export function useDeleteCard() {
+  const inv = useInv();
+  return useMutation({
+    mutationFn: (id: string) =>
+      unwrap(api.DELETE("/api/v1/gacha/cards/{card_id}", { params: { path: { card_id: id } } })),
+    onSuccess: inv,
+  });
+}
+
 export function useReview() {
   const inv = useInv();
   return useMutation({

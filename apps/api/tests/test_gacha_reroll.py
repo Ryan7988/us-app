@@ -164,3 +164,18 @@ def test_reset_month_task(client: TestClient, setup_done: None) -> None:
     assert d["reroll_count"] == 0 and d["rerolls_left"] == 1 and d["rerolled_cards"] == []
     with Session(engine) as s:
         assert s.exec(select(GachaCard).where(GachaCard.status == "drawn")).all() == []
+
+
+def test_delete_card(client: TestClient, setup_done: None) -> None:
+    ta, tb = _drawn(client)
+    cards = client.get("/api/v1/gacha/cards", headers=auth(ta)).json()
+    current = client.get("/api/v1/gacha/current", headers=auth(ta)).json()["draw"]
+    other = next(c for c in cards if c["id"] != current["card_id"])
+    assert client.delete(f"/api/v1/gacha/cards/{other['id']}", headers=auth(ta)).status_code == 204
+    assert all(
+        c["id"] != other["id"] for c in client.get("/api/v1/gacha/cards", headers=auth(ta)).json()
+    )
+    # 這個月進行中的任務卡不能刪
+    r = client.delete(f"/api/v1/gacha/cards/{current['card_id']}", headers=auth(ta))
+    assert r.status_code == 409
+    assert client.delete("/api/v1/gacha/cards/nope", headers=auth(ta)).status_code == 404

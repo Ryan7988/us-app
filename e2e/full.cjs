@@ -131,7 +131,13 @@ const addDays = (key, n) => { const d = new Date(`${key}T12:00:00+08:00`); d.set
     await a.click("button:has-text('加入卡池')");
     await a.waitForSelector(`li:has-text('${content}')`);
   }
-  ok("建立 4 張卡");
+  await a.fill("textarea[aria-label='卡片內容']", "要刪掉的卡");
+  await a.click("button:has-text('加入卡池')");
+  await a.waitForSelector("li:has-text('要刪掉的卡')");
+  a.once("dialog", (d) => d.accept());
+  await a.locator("li:has-text('要刪掉的卡') button:has-text('刪除')").click();
+  await a.waitForSelector("li:has-text('要刪掉的卡')", { state: "detached" });
+  ok("建立 4 張卡、刪除 1 張");
   await go(a, "/gacha");
   await go(b, "/gacha");
   await a.click("button:has-text('準備好了！')");
