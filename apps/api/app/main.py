@@ -16,6 +16,7 @@ from app.routers import (
     admin,
     albums,
     auth,
+    coupons,
     events,
     gacha,
     ics,
@@ -93,6 +94,7 @@ def create_app() -> FastAPI:
         albums.router,
         media.router,
         locations.router,
+        coupons.router,
         admin.router,
         ws.router,
     ):

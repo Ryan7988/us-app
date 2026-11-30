@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import type { Rarity } from "@/api/types";
 import { ownerColor, useInvitations, useTodayEvents } from "@/features/calendar/api";
+import { useCoupons } from "@/features/coupons/api";
 import { RARITY_STYLE, useGachaCurrent } from "@/features/gacha/api";
 import { useLatestLocations } from "@/features/location/api";
 import { useAppSettings } from "@/features/settings/api";
@@ -18,6 +19,15 @@ export function HomePage() {
   const { data: gacha } = useGachaCurrent();
   const { data: locations = [] } = useLatestLocations();
   const { data: settings } = useAppSettings();
+  const { data: coupons = [] } = useCoupons();
+  const couponCount = (uid?: string) =>
+    coupons.filter((c) => c.owner_id === uid).reduce((a, c) => a + c.count, 0);
+  const couponTop = (uid?: string) =>
+    coupons
+      .filter((c) => c.owner_id === uid && c.count > 0)
+      .slice(0, 3)
+      .map((c) => `${c.emoji}${c.count}`)
+      .join(" ");
   const ws = useWsStatus((s) => s.status);
 
   const open = wishes.filter((w) => w.done_at === null);
@@ -126,6 +136,23 @@ export function HomePage() {
           <p className="text-xs text-stone-500">個等著我們・已完成 {wishes.length - open.length}</p>
         </Link>
       </div>
+
+      <Link to="/coupons" className="card block">
+        <h2 className="mb-2 font-semibold">🎟️ 券</h2>
+        <div className="grid grid-cols-2 gap-3 text-sm">
+          {[me, partner].map((u) => (
+            <div key={u?.id ?? "x"}>
+              <p className="flex items-center gap-1.5 text-stone-500">
+                <span className="size-2 rounded-full" style={{ background: u?.color }} />
+                {u?.id === me?.id ? "我" : u?.display_name}有{" "}
+                <b className="text-lg text-stone-800 dark:text-stone-100">{couponCount(u?.id)}</b>{" "}
+                張
+              </p>
+              <p className="truncate text-xs">{couponTop(u?.id) || "—"}</p>
+            </div>
+          ))}
+        </div>
+      </Link>
 
       <Link to="/more/location" className="card flex items-center gap-3">
         <span className="text-2xl">📍</span>

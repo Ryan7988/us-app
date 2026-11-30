@@ -17,6 +17,7 @@ const INVALIDATE: Record<string, string[][]> = {
   "gacha.reroll": [["gacha"]],
   "photo.added": [["photos"], ["albums"]],
   "location.updated": [["locations"]],
+  "coupon.changed": [["coupons"]],
 };
 
 /** 讓頁面可以監聽特定事件（例如扭蛋開獎動畫要兩支手機同時播放） */

@@ -1,12 +1,13 @@
 import clsx from "clsx";
 import { NavLink } from "react-router-dom";
-import { CalendarIcon, GachaIcon, HomeIcon, MoreIcon, StarIcon } from "./icons";
+import { CalendarIcon, GachaIcon, HomeIcon, MoreIcon, StarIcon, TicketIcon } from "./icons";
 
 const TABS = [
   { to: "/", label: "今天", Icon: HomeIcon, end: true },
   { to: "/wishes", label: "願望", Icon: StarIcon },
   { to: "/calendar", label: "行事曆", Icon: CalendarIcon },
   { to: "/gacha", label: "扭蛋", Icon: GachaIcon },
+  { to: "/coupons", label: "券", Icon: TicketIcon },
   { to: "/more", label: "更多", Icon: MoreIcon },
 ];
 

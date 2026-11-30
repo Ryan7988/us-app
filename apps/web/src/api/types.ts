@@ -23,3 +23,5 @@ export type LatestLocation = S["LatestOut"];
 export type SessionInfo = S["SessionOut"];
 export type Rarity = "SSR" | "SR" | "R";
 export type OwnerKind = "me" | "partner" | "shared";
+export type Coupon = S["CouponOut"];
+export type CouponLog = S["CouponLogOut"];

@@ -238,6 +238,24 @@ const addDays = (key, n) => { const d = new Date(`${key}T12:00:00+08:00`); d.set
   await shot(b, "12-wish-done-photo");
   ok("完成願望附照片，對方看到封面");
 
+  // ---------- 7b. 券：A 送 B 三張按摩券 → B 用一張 → A 即時看到剩 2 張與紀錄 ----------
+  await go(b, "/coupons");
+  await go(a, "/coupons");
+  await a.click("[aria-label='新增券']");
+  await a.fill("input[aria-label='券的名稱']", "按摩券");
+  await a.locator("[role=dialog] button:text-is('💆')").click();
+  await a.click("[aria-label='數量增加']");
+  await a.click("[aria-label='數量增加']");
+  await a.click("button:has-text('送出 🎁')");
+  await b.waitForFunction(() => document.querySelector("[aria-label='按摩券 數量']")?.textContent === "3", null, { timeout: 3000 });
+  await b.click("[aria-label='按摩券 減少']");
+  await a.waitForFunction(() => document.querySelector("[aria-label='按摩券 數量']")?.textContent === "2", null, { timeout: 3000 });
+  await a.waitForSelector("text=寶貝 用了 1 張「按摩券」", { timeout: 3000 });
+  await shot(a, "12b-coupons");
+  await go(a, "/");
+  await a.waitForSelector("text=🎟️ 券");
+  ok("券：送出、使用、雙方即時同步與紀錄");
+
   // ---------- 8. 位置：開分享 + 報平安 → 對方看到 ----------
   await go(a, "/more/location");
   await a.check("input[aria-label='分享我的位置']");

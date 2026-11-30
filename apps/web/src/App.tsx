@@ -41,6 +41,9 @@ const ReviewPage = lazy(() =>
 const LocationPage = lazy(() =>
   import("@/features/location/LocationPage").then((x) => ({ default: x.LocationPage })),
 );
+const CouponsPage = lazy(() =>
+  import("@/features/coupons/CouponsPage").then((x) => ({ default: x.CouponsPage })),
+);
 const SettingsPage = lazy(() =>
   import("@/features/settings/SettingsPage").then((x) => ({ default: x.SettingsPage })),
 );
@@ -103,6 +106,7 @@ export default function App() {
         <Route path="gacha/pool" element={<PoolPage />} />
         <Route path="gacha/review" element={<ReviewPage />} />
         <Route path="gacha/history" element={<HistoryPage />} />
+        <Route path="coupons" element={<CouponsPage />} />
         <Route path="more" element={<MorePage />} />
         <Route path="more/album" element={<AlbumPage />} />
         <Route path="more/album/:id" element={<AlbumDetail />} />
