@@ -15,6 +15,7 @@ import {
   useCreateCoupon,
   useDeleteCoupon,
   useUpdateCoupon,
+  useUseCoupon,
 } from "./api";
 
 /** 券：各自手上有幾張什麼券，＋ − 調整數量 */
@@ -98,20 +99,23 @@ export function CouponsPage() {
 
 function CouponRow({ coupon: c, onEdit }: { coupon: Coupon; onEdit: () => void }) {
   const adjust = useAdjustCoupon();
+  const use = useUseCoupon();
   const online = useOnline();
+  const small =
+    "flex size-7 items-center justify-center rounded-full bg-stone-100 text-base text-stone-500 dark:bg-stone-700 dark:text-stone-300";
   return (
-    <li className={clsx("card flex items-center gap-3 py-3", c.count === 0 && "opacity-60")}>
+    <li className={clsx("card flex items-center gap-2 py-3", c.count === 0 && "opacity-60")}>
       <button
-        className="flex min-w-0 flex-1 items-center gap-3 text-left"
+        className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
         onClick={onEdit}
         aria-label={`編輯 ${c.title}`}
       >
         <span className="text-3xl">{c.emoji}</span>
         <span className="min-w-0 truncate font-medium">{c.title}</span>
       </button>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1" title="修正數量（不會寫進紀錄）">
         <button
-          className="flex size-9 items-center justify-center rounded-full bg-stone-100 text-xl dark:bg-stone-700"
+          className={small}
           aria-label={`${c.title} 減少`}
           disabled={!online || c.count === 0}
           onClick={() => adjust.mutate({ id: c.id, delta: -1 })}
@@ -119,13 +123,13 @@ function CouponRow({ coupon: c, onEdit }: { coupon: Coupon; onEdit: () => void }
           −
         </button>
         <span
-          className="w-10 text-center text-2xl font-bold tabular-nums"
+          className="w-8 text-center text-xl font-bold tabular-nums"
           aria-label={`${c.title} 數量`}
         >
           {c.count}
         </span>
         <button
-          className="flex size-9 items-center justify-center rounded-full bg-brand-100 text-xl text-brand-600 dark:bg-brand-500/20"
+          className={small}
           aria-label={`${c.title} 增加`}
           disabled={!online}
           onClick={() => adjust.mutate({ id: c.id, delta: 1 })}
@@ -133,6 +137,14 @@ function CouponRow({ coupon: c, onEdit }: { coupon: Coupon; onEdit: () => void }
           ＋
         </button>
       </div>
+      <button
+        className="btn-primary ml-1 px-3 py-1.5 text-sm"
+        disabled={!online || c.count === 0 || use.isPending}
+        aria-label={`使用 ${c.title}`}
+        onClick={() => confirm(`使用 1 張「${c.title}」？`) && use.mutate(c.id)}
+      >
+        使用
+      </button>
     </li>
   );
 }
@@ -291,20 +303,17 @@ function RecentLogs() {
     const by = byId.get(l.by_user)?.display_name ?? "?";
     const owner = byId.get(l.owner_id)?.display_name ?? "?";
     if (l.action === "created")
-      return `${by} 新增了 ${l.delta} 張「${l.title}」給 ${l.owner_id === l.by_user ? "自己" : owner}`;
-    if (l.action === "deleted") return `${by} 刪除了「${l.title}」`;
-    if (l.action === "edited") return `${by} 修改了「${l.title}」`;
-    if (l.delta < 0)
-      return l.owner_id === l.by_user
-        ? `${by} 用了 ${-l.delta} 張「${l.title}」`
-        : `${by} 幫 ${owner} 扣了 ${-l.delta} 張「${l.title}」`;
+      return `${by} 新增了 ${l.delta} 張「${l.title}」${l.owner_id === l.by_user ? "" : `給 ${owner}`}`;
     return l.owner_id === l.by_user
-      ? `${by} 自己加了 ${l.delta} 張「${l.title}」`
-      : `${by} 送 ${owner} ${l.delta} 張「${l.title}」`;
+      ? `${by} 使用了 1 張「${l.title}」`
+      : `${by} 幫 ${owner} 記錄使用 1 張「${l.title}」`;
   };
   return (
     <section>
       <h2 className="mb-2 font-semibold">最近紀錄</h2>
+      <p className="-mt-1 mb-2 text-xs text-stone-400">
+        只記錄「使用」和「新增」；＋ − 是修正數量，不會出現在這裡
+      </p>
       <ul className="card divide-y divide-black/5 p-0 text-sm dark:divide-white/10">
         {data.map((l) => (
           <li key={l.id} className="flex items-center gap-2 px-4 py-2.5">

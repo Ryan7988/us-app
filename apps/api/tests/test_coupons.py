@@ -31,25 +31,31 @@ def test_coupon_flow(client: TestClient, setup_done: None, pushes: list[dict]) -
         ("原諒券", a, 1),
     }
 
-    # B 用一張 → A 收到推播
+    # B 按「使用」→ A 收到推播、寫進紀錄
     with client.websocket_connect(f"/api/v1/ws?token={ta}") as ws:
-        r = client.post(
-            f"/api/v1/coupons/{c['id']}/adjust", json={"delta": -1}, headers=auth(tb)
-        ).json()
+        r = client.post(f"/api/v1/coupons/{c['id']}/use", headers=auth(tb)).json()
         assert ws.receive_json()["type"] == "coupon.changed"
     assert r["count"] == 2
     assert any(
-        p["user_id"] == a and "用了 1 張按摩券" in p["title"] and p["body"] == "還剩 2 張"
+        p["user_id"] == a and "使用了 1 張按摩券" in p["title"] and p["body"] == "還剩 2 張"
         for p in pushes
     )
 
-    # 不會變成負數
+    # ＋ − 只是修正數量：不寫紀錄、不推播，最少 0
+    n_push = len(pushes)
     for _ in range(5):
-        client.post(f"/api/v1/coupons/{c['id']}/adjust", json={"delta": -1}, headers=auth(tb))
+        client.post(f"/api/v1/coupons/{c['id']}/adjust", json={"delta": -1}, headers=auth(ta))
     assert client.get("/api/v1/coupons", headers=auth(ta)).json()[0]["count"] == 0
-    # A 再送一張
-    r = client.post(f"/api/v1/coupons/{c['id']}/adjust", json={"delta": 1}, headers=auth(ta)).json()
-    assert r["count"] == 1
+    assert (
+        client.post(f"/api/v1/coupons/{c['id']}/use", headers=auth(tb)).status_code == 409
+    )  # 用完了
+    assert (
+        client.post(
+            f"/api/v1/coupons/{c['id']}/adjust", json={"delta": 1}, headers=auth(ta)
+        ).json()["count"]
+        == 1
+    )
+    assert len(pushes) == n_push
 
     # 編輯、刪除
     r = client.patch(
@@ -59,10 +65,13 @@ def test_coupon_flow(client: TestClient, setup_done: None, pushes: list[dict]) -
     assert client.delete(f"/api/v1/coupons/{mine['id']}", headers=auth(tb)).status_code == 204
     assert len(client.get("/api/v1/coupons", headers=auth(ta)).json()) == 1
 
+    # 最近紀錄只有「使用」和「新增」
     logs = client.get("/api/v1/coupons/logs", headers=auth(ta)).json()
-    assert logs[0]["action"] == "deleted" and logs[0]["title"] == "免生氣券"
-    used = [x for x in logs if x["action"] == "adjust" and x["delta"] < 0]
-    assert len(used) == 3 and all(x["by_user"] == b for x in used)  # 3 → 0 只記真正扣掉的
+    assert [(x["action"], x["title"], x["by_user"]) for x in logs] == [
+        ("used", "按摩券", b),
+        ("created", "原諒券", a),
+        ("created", "按摩券", a),
+    ]
 
 
 def test_coupon_validation(client: TestClient, setup_done: None) -> None:

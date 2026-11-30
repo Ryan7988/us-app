@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Us App API",
-    "version": "1.4.0"
+    "version": "1.4.1"
   },
   "paths": {
     "/api/v1/healthz": {
@@ -2986,13 +2986,61 @@
         }
       }
     },
+    "/api/v1/coupons/{coupon_id}/use": {
+      "post": {
+        "tags": [
+          "coupons"
+        ],
+        "summary": "Use Coupon",
+        "description": "使用一張券：數量 -1、寫進紀錄、通知對方。",
+        "operationId": "use_coupon_api_v1_coupons__coupon_id__use_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "coupon_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Coupon Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CouponOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/coupons/{coupon_id}/adjust": {
       "post": {
         "tags": [
           "coupons"
         ],
         "summary": "Adjust",
-        "description": "＋ / −：數量最少是 0。",
+        "description": "＋ / −：只是修正數量（不寫紀錄、不推播），最少是 0。",
         "operationId": "adjust_api_v1_coupons__coupon_id__adjust_post",
         "security": [
           {

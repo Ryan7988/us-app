@@ -50,7 +50,10 @@ def list_coupons(_: CurrentUser, session: SessionDep):
 @router.get("/logs", response_model=list[CouponLogOut])
 def list_logs(_: CurrentUser, session: SessionDep, limit: int = Query(default=30, ge=1, le=200)):
     return session.exec(
-        select(CouponLog).order_by(col(CouponLog.created_at).desc()).limit(limit)
+        select(CouponLog)
+        .where(col(CouponLog.action).in_(("created", "used")))
+        .order_by(col(CouponLog.created_at).desc())
+        .limit(limit)
     ).all()
 
 
@@ -80,47 +83,52 @@ def create_coupon(body: CouponIn, user: CurrentUser, session: SessionDep, bg: Ba
     return c
 
 
-@router.post("/{coupon_id}/adjust", response_model=CouponOut)
-def adjust(
-    coupon_id: str, body: CouponAdjust, user: CurrentUser, session: SessionDep, bg: BackgroundTasks
-):
-    """＋ / −：數量最少是 0。"""
+@router.post("/{coupon_id}/use", response_model=CouponOut)
+def use_coupon(coupon_id: str, user: CurrentUser, session: SessionDep, bg: BackgroundTasks):
+    """使用一張券：數量 -1、寫進紀錄、通知對方。"""
     c = _get(session, coupon_id)
-    new = max(0, c.count + body.delta)
-    delta = new - c.count
-    if delta == 0:
-        return c
-    c.count = new
+    if c.count <= 0:
+        raise HTTPException(status.HTTP_409_CONFLICT, "這張券已經用完了")
+    c.count -= 1
     c.updated_at = utcnow()
     session.add(c)
-    _log(session, c, delta, "adjust", user.id)
+    _log(session, c, -1, "used", user.id)
     session.commit()
     session.refresh(c)
     notify.ws(bg, "coupon.changed", {"id": c.id})
-    other = partner_id(session, user.id)
-    if delta < 0:
-        holder = "" if c.owner_id == user.id else "（幫對方扣掉）"
-        notify.push(
-            bg,
-            [other],
-            PushMessage(
-                f"{c.emoji} {user.display_name} 用了 {-delta} 張{c.title}{holder}",
-                f"還剩 {c.count} 張",
-                "/coupons",
-                tag=f"coupon-{c.id}",
-            ),
-        )
-    elif c.owner_id != user.id:
-        notify.push(
-            bg,
-            [c.owner_id],
-            PushMessage(
-                f"🎁 {user.display_name} 送你 {delta} 張{c.title}",
-                f"現在有 {c.count} 張",
-                "/coupons",
-                tag=f"coupon-{c.id}",
-            ),
-        )
+    owner = session.get(User, c.owner_id)
+    who = (
+        user.display_name
+        if c.owner_id == user.id
+        else f"{user.display_name}（幫{owner.display_name if owner else '對方'}記錄）"
+    )
+    notify.push(
+        bg,
+        [partner_id(session, user.id)],
+        PushMessage(
+            f"{c.emoji} {who} 使用了 1 張{c.title}",
+            f"還剩 {c.count} 張",
+            "/coupons",
+            tag=f"coupon-{c.id}",
+        ),
+    )
+    return c
+
+
+@router.post("/{coupon_id}/adjust", response_model=CouponOut)
+def adjust(
+    coupon_id: str, body: CouponAdjust, _: CurrentUser, session: SessionDep, bg: BackgroundTasks
+):
+    """＋ / −：只是修正數量（不寫紀錄、不推播），最少是 0。"""
+    c = _get(session, coupon_id)
+    new = max(0, c.count + body.delta)
+    if new != c.count:
+        c.count = new
+        c.updated_at = utcnow()
+        session.add(c)
+        session.commit()
+        session.refresh(c)
+        notify.ws(bg, "coupon.changed", {"id": c.id})
     return c
 
 
@@ -130,14 +138,12 @@ def update_coupon(
 ):
     c = _get(session, coupon_id)
     data = body.model_dump(exclude_unset=True, exclude_none=True)
-    old_count = c.count
     if "owner" in data:
         c.owner_id = _owner(session, user, data.pop("owner"))
     for k, v in data.items():
         setattr(c, k, v.strip() if isinstance(v, str) else v)
     c.updated_at = utcnow()
     session.add(c)
-    _log(session, c, c.count - old_count, "edited", user.id)
     session.commit()
     session.refresh(c)
     notify.ws(bg, "coupon.changed", {"id": c.id})
@@ -149,7 +155,6 @@ def delete_coupon(
     coupon_id: str, user: CurrentUser, session: SessionDep, bg: BackgroundTasks
 ) -> None:
     c = _get(session, coupon_id)
-    _log(session, c, 0, "deleted", user.id)
     session.delete(c)
     session.commit()
     notify.ws(bg, "coupon.changed", {"id": coupon_id})

@@ -960,6 +960,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/coupons/{coupon_id}/use": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Use Coupon
+         * @description 使用一張券：數量 -1、寫進紀錄、通知對方。
+         */
+        post: operations["use_coupon_api_v1_coupons__coupon_id__use_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/coupons/{coupon_id}/adjust": {
         parameters: {
             query?: never;
@@ -971,7 +991,7 @@ export interface paths {
         put?: never;
         /**
          * Adjust
-         * @description ＋ / −：數量最少是 0。
+         * @description ＋ / −：只是修正數量（不寫紀錄、不推播），最少是 0。
          */
         post: operations["adjust_api_v1_coupons__coupon_id__adjust_post"];
         delete?: never;
@@ -3934,6 +3954,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CouponLogOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    use_coupon_api_v1_coupons__coupon_id__use_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                coupon_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CouponOut"];
                 };
             };
             /** @description Validation Error */

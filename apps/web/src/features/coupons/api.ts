@@ -75,7 +75,17 @@ export function useDeleteCoupon() {
   });
 }
 
-/** ＋ / −：先更新畫面（樂觀更新），伺服器回來再校正 */
+/** 使用一張：數量 -1、寫進紀錄、通知對方 */
+export function useUseCoupon() {
+  const inv = useInv();
+  return useMutation({
+    mutationFn: (id: string) =>
+      unwrap(api.POST("/api/v1/coupons/{coupon_id}/use", { params: { path: { coupon_id: id } } })),
+    onSuccess: inv,
+  });
+}
+
+/** ＋ / −（只是修正數量，不寫紀錄）：先更新畫面（樂觀更新），伺服器回來再校正 */
 export function useAdjustCoupon() {
   const qc = useQueryClient();
   return useMutation({

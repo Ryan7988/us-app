@@ -248,13 +248,18 @@ const addDays = (key, n) => { const d = new Date(`${key}T12:00:00+08:00`); d.set
   await a.click("[aria-label='數量增加']");
   await a.click("button:has-text('送出 🎁')");
   await b.waitForFunction(() => document.querySelector("[aria-label='按摩券 數量']")?.textContent === "3", null, { timeout: 3000 });
-  await b.click("[aria-label='按摩券 減少']");
+  b.once("dialog", (d) => d.accept());
+  await b.click("[aria-label='使用 按摩券']");
   await a.waitForFunction(() => document.querySelector("[aria-label='按摩券 數量']")?.textContent === "2", null, { timeout: 3000 });
-  await a.waitForSelector("text=寶貝 用了 1 張「按摩券」", { timeout: 3000 });
+  await a.waitForSelector("text=寶貝 使用了 1 張「按摩券」", { timeout: 3000 });
+  // ＋ − 只修正數量，不會出現在紀錄
+  await a.click("[aria-label='按摩券 增加']");
+  await b.waitForFunction(() => document.querySelector("[aria-label='按摩券 數量']")?.textContent === "3", null, { timeout: 3000 });
+  if ((await a.locator("section:has-text('最近紀錄') li").count()) !== 2) throw new Error("紀錄應該只有 2 筆（新增、使用）");
   await shot(a, "12b-coupons");
   await go(a, "/");
   await a.waitForSelector("text=🎟️ 券");
-  ok("券：送出、使用、雙方即時同步與紀錄");
+  ok("券：送出、按「使用」、雙方即時同步；紀錄只有使用與新增");
 
   // ---------- 8. 位置：開分享 + 報平安 → 對方看到 ----------
   await go(a, "/more/location");
